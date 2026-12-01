@@ -202,8 +202,14 @@ vec3 studio_radiance(vec3 start, vec3 direction, float blur) {
 	float strip = studio_panel(start,direction,normalize(vec3(-0.81,0.30,-0.51)),vec2(1.12,0.25),6.0,blur,far_limit);
 	float fill = studio_panel(start,direction,normalize(STUDIO_FILL_DIR),vec2(4.7,1.25),6.2,blur,far_limit);
 	float bounce = studio_panel(start,direction,normalize(vec3(-0.68,0.20,-0.70)),vec2(2.7,1.35),6.85,blur,far_limit);
-	vec3 illuminated = room + key*vec3(22.5,21.75,20.8)+rim*vec3(17.0,18.1,19.0)+strip*vec3(15.5,15.3,15.1)
+	vec3 key_radiance = key*vec3(22.5,21.75,20.8);
+	vec3 illuminated = room + key_radiance+rim*vec3(17.0,18.1,19.0)+strip*vec3(15.5,15.3,15.1)
 			+ fill*vec3(13.4,13.1,12.9)+bounce*vec3(7.5,7.5,7.6);
+	if (stone == 4) {
+		// A stronger key than fill leaves a readable window in the milky dome.
+		// The same exposure reaches both the surface and the colour domains.
+		return room + 0.77*key_radiance + 0.37*(illuminated-room-key_radiance);
+	}
 	// The tent fabric transmits about half the direct softbox radiance.
 	if (stone == 6) { return mix(room,illuminated,0.52); }
 	if (stone == 7 || stone == 8) { return mix(room,illuminated,stone == 7 ? 0.68 : 0.46); }
@@ -313,9 +319,12 @@ vec3 crystal(vec3 p, vec3 ray, vec3 normal, vec4 bevel, float polish, mat4 world
 		return optical_srgb(chatoyant_return(p,surface,ray,key,polish,world_from_stone));
 	}
 	if (stone == 4) {
-		// Polishing rounds the shallow crown while keeping the actual cut boundary.
+		// The central cap takes a continuous polish. Out toward the shoulder,
+		// each shallow lap still makes a small turn in the reflected softbox.
 		vec3 dome=normalize(p/(rough_radii*rough_radii));
-		float rounded=polish*mix(0.19,0.79,smoothstep(-0.66,0.02,normal.y));
+		float radius=length(p.xz/rough_radii.xz);
+		float crown=mix(0.80,0.35,smoothstep(0.28,0.82,radius));
+		float rounded=polish*mix(0.19,crown,smoothstep(-0.66,0.12,normal.y));
 		surface=normalize(mix(normal,dome,rounded));
 	}
 	if (dot(surface,ray)>=0.0) { surface=normal; }
