@@ -1,5 +1,14 @@
 extends RefCounted
 
+# The oval is cut in opposing pairs around the same mounted stone. Each row
+# specifies its first beat and the interval between consecutive index settings.
+const OVAL_FRAMES := [22, 38, 53, 67, 80, 91, 101, 110, 118, 126, 133, 139, 145, 150, 155, 160, 164, 168, 172, 175]
+const OVAL_LAPS := {
+	&"girdle": Vector2i(0, 1), &"bezels": Vector2i(0, 2),
+	&"pavilion": Vector2i(4, 1), &"keel": Vector2i(7, 1),
+	&"halves": Vector2i(10, 1), &"stars": Vector2i(11, 2),
+}
+
 ## Chapter-local hit frames at 30 fps. The unit sphere faces +Z, with +Y up.
 ## A cut keeps n.dot(p) <= h. Companion planes at the same frame trim the far rim.
 const BLOWS := [
@@ -179,3 +188,21 @@ const BLOWS := [
 		[173, Vector4(-0.44998, 0.31625, -0.83516, 0.88000)],
 	],
 ]
+
+
+static func oval_passes(rows: Dictionary[StringName, PackedInt32Array]) -> Array[PackedInt32Array]:
+	var passes: Array[PackedInt32Array] = []
+	for frame in OVAL_FRAMES:
+		passes.append(PackedInt32Array())
+	passes[8].append(rows[&"table"][0])
+	for row: StringName in OVAL_LAPS:
+		var faces := rows[row]
+		var pair_count := floori(faces.size() * 0.5)
+		var timing: Vector2i = OVAL_LAPS[row]
+		for step in pair_count:
+			# Advance three positions per pair to alternate between shoulders.
+			var index := (step * 3) % pair_count
+			var beat := timing.x + step * timing.y
+			passes[beat].append(faces[index])
+			passes[beat].append(faces[index + pair_count])
+	return passes

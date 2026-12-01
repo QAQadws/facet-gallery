@@ -11,12 +11,13 @@ const Catalog := preload("res://exhibit/catalog.gd")
 const MAX_STRIKES := 96
 const MATTE_UNIFORMS := [&"matte_dark", &"matte_mid", &"matte_light"]
 const CAMERA_DIRECTION := Vector3(0.0, 5.15, 8.2)
-const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38]
-const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29]
+const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38, -0.24]
+const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29, 0.935]
 const ROUGH_RADII: Array[Vector3] = [
 	Vector3(1.04, 1.04, 1.04), Vector3(1.30, 0.74, 1.04),
 	Vector3(1.04, 0.86, 0.98), Vector3(1.16, 1.16, 1.16),
 	Vector3(1.195, 0.80, 0.93), Vector3(1.23, 1.23, 1.23),
+	Vector3(1.27, 0.90, 1.01),
 ]
 
 static func cutting_pose(index: int) -> Vector3:
@@ -86,9 +87,7 @@ func set_local_time(seconds: float) -> void:
 		_cut.set_shader_parameter("active_strikes", active_strikes)
 
 
-func _prepare_cuts() -> void:
-	var radius := ROUGH_RADII[specimen]
-	var pose := Basis.from_euler(cutting_pose(specimen))
+func _prepare_measured_cuts(radius: Vector3, pose: Basis) -> void:
 	var inverse_pose := pose.inverse()
 	var right := (radius * (inverse_pose * Vector3.RIGHT)).normalized()
 	var front := ((inverse_pose * CAMERA_DIRECTION) / radius).normalized()
@@ -96,8 +95,6 @@ func _prepare_cuts() -> void:
 	var first := _to_model_plane(Recipes.BLOWS[specimen][0][1], bench, radius)
 	var diagram := RegularCut.new()
 	diagram.build(specimen, radius, pose, Vector3(first.x, first.y, first.z))
-	tool_planes.clear()
-	_strike_frames.clear()
 
 	var schedule: Array = []
 	var frames := PackedInt32Array()
@@ -161,6 +158,22 @@ func _prepare_cuts() -> void:
 			tool_planes.append(plane)
 			_strike_frames.append(frames[i])
 
+
+func _prepare_cuts() -> void:
+	var radius := ROUGH_RADII[specimen]
+	var pose := Basis.from_euler(cutting_pose(specimen))
+	tool_planes.clear()
+	_strike_frames.clear()
+	if specimen == 6:
+		var diagram := RegularCut.new()
+		diagram.build(specimen, radius, pose, Vector3.UP)
+		var passes := Recipes.oval_passes(diagram.facet_rows)
+		for beat in passes.size():
+			for index in passes[beat]:
+				tool_planes.append(diagram.planes[index])
+				_strike_frames.append(Recipes.OVAL_FRAMES[beat])
+	else:
+		_prepare_measured_cuts(radius, pose)
 	assert(tool_planes.size() <= MAX_STRIKES)
 	var times := _strike_frames.duplicate()
 	times.resize(MAX_STRIKES)
@@ -176,7 +189,7 @@ func _prepare_cuts() -> void:
 	_cut.set_shader_parameter("ior_rgb", Media.IOR_RGB[specimen])
 	_cut.set_shader_parameter("absorption_rgb", Media.ABSORPTION_RGB[specimen])
 	_cut.set_shader_parameter("studio_key_dir", _key_direction)
-	_cut.set_shader_parameter("lap_axis", inverse_pose * Vector3(-0.38, 0.82, 0.45).normalized())
+	_cut.set_shader_parameter("lap_axis", pose.inverse() * Vector3(-0.38, 0.82, 0.45).normalized())
 	_cut.set_shader_parameter("finish_frame", roundi(Catalog.POLISH_AT[specimen] * 30.0))
 	(_body.mesh as BoxMesh).size = radius * 2.04
 	_last_frame = -1

@@ -7,12 +7,13 @@ const STUDIO_CENTER := Vector3(0.0, 2.1, 0.0)
 const RIM := Vector3(0.76, 0.40, -0.51)
 const FILL := Vector3(0.18, 0.13, 0.98)
 const STRIP := Vector3(-0.81, 0.30, -0.51)
-## Points on the six finished solids where the moving lap first uncovers a
+## Points on the finished solids where the moving lap first uncovers a
 ## stable studio reflection. Measured over the first fifteen polished frames.
 const LAP_HIGHLIGHTS: Array[Vector3] = [
 	Vector3(-0.3228, 0.7524, 0.5094), Vector3(-0.62734, 0.31459, 0.68848),
 	Vector3(-0.3610, 0.5594, 0.4650), Vector3(-0.65716, 0.03653, 0.66049),
-	Vector3(0.2031, 0.3403, 0.7607), Vector3(0.0450, 0.2327, 0.7917)]
+	Vector3(0.2031, 0.3403, 0.7607), Vector3(0.0450, 0.2327, 0.7917),
+	Vector3(-0.35302, 0.37900, 0.37452)]
 
 @onready var _key_light: DirectionalLight3D = get_parent().get_node("Studio/KeyLight")
 @onready var _bench_key := _key_light.global_basis.z.normalized()

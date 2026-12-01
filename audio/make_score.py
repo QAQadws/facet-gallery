@@ -95,11 +95,26 @@ clips = [
 ]
 
 
+def quartz_beer(rng):
+    pitch = 293.66
+    cuts = (22, 38, 53, 67, 80, 91, 101, 110, 118, 126, 133, 139, 145, 150, 155, 160, 164, 168, 172, 175)
+    polish = 6.0
+    track = exhibit(10.5, polish, pitch, 0, cuts, rng)
+    # Give the first three pairs a low answering resonance. Later girdle cuts
+    # use only the short chip so the individual contacts stay distinct.
+    for i, frame in enumerate(cuts[:6]):
+        body = bell(pitch * (1.0 if i % 2 == 0 else 1.5), .30, .062)
+        place(track, frame / FPS, (.072 - .006 * i) * body, -.22 if i % 2 == 0 else .22)
+    for delay, ratio in [(.44, 1.25), (1.63, 1.5), (2.9, 1)]:
+        place(track, polish + delay, .038 * bell(pitch * ratio, 1.3, .26))
+    return track
+
+
 def showcase(rng):
     track = np.zeros((8 * RATE, 2))
-    for i, (start, pitch) in enumerate(zip([.50, .70, .92, 1.16, 1.42, 1.65],
-                                           [392, 659, 494, 740, 523, 880])):
-        pan = -.28 if i % 2 == 0 else .28
+    arrivals = [(.50, 392, -.28), (.70, 659, .28), (.92, 494, -.28), (1.16, 740, .28),
+                (1.42, 523, -.28), (1.65, 880, .28), (2.12, 587.33, 0)]
+    for start, pitch, pan in arrivals:
         place(track, start, .073 * chip(pitch * 2, .8, rng), pan)
         place(track, start + .016, .094 * bell(pitch, .95, .22), pan)
 
@@ -113,6 +128,7 @@ def main():
     rng = np.random.default_rng(43)
     tracks = {name: exhibit(*settings, rng) for name, *settings in clips}
     tracks["showcase"] = showcase(rng)
+    tracks["quartz_beer"] = quartz_beer(np.random.default_rng(67))
     # A shared gain preserves the original balance between specimens.
     gain = 28000 / max(np.max(np.abs(track)) for track in tracks.values())
     encoder = sys.argv[1] if len(sys.argv) > 1 else "ffmpeg"

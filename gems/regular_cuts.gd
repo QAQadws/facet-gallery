@@ -4,6 +4,7 @@ extends RefCounted
 
 var vertices := PackedVector3Array()
 var planes := PackedVector4Array()
+var facet_rows: Dictionary[StringName, PackedInt32Array] = {}
 
 
 func build(index: int, stock: Vector3, bench_pose: Basis, first_normal: Vector3) -> void:
@@ -44,6 +45,8 @@ func build(index: int, stock: Vector3, bench_pose: Basis, first_normal: Vector3)
 				Vector3(0.38, -0.674, 0)])
 		5:
 			_round_brilliant()
+		6:
+			_oval_mixed()
 	# Fit every vertex inside the original ellipsoid, including the corners
 	# of rectangular cuts. No rounded stock can break a finished plane.
 	var largest := 0.0
@@ -129,6 +132,60 @@ func _round_brilliant() -> void:
 		_face(culet, g, lowers[i])
 		_face(g, mid, lowers[i])
 		_face(mid, next, lowers[i])
+
+
+func _oval_mixed() -> void:
+	# Ten crown sectors meet a twenty-sided girdle. The pavilion terminates
+	# on a short keel along the long axis, with a separate fan at each end.
+	var rx := 1.15
+	var rz := 0.84
+	var crown := 0.355
+	var belt := 0.024
+	var depth := 0.72
+	var table_fraction := 0.64
+	var star_fraction := 0.82
+	var star_y := belt + crown * (1.0 - star_fraction * cos(PI / 10)) / (1.0 - table_fraction)
+	var rim := _ellipse(20, rx, rz)
+	var top := _ring(rim, Vector3(1, belt, 0))
+	var bottom := _ring(rim, Vector3(1, -belt, 0))
+	var table := PackedInt32Array()
+	var stars := PackedInt32Array()
+	for i in 10:
+		var t := rim[2 * i] * table_fraction
+		var s := rim[2 * i + 1] * star_fraction
+		table.append(vertices.size())
+		vertices.append(Vector3(t.x, belt + crown, t.y))
+		stars.append(vertices.size())
+		vertices.append(Vector3(s.x, star_y, s.y))
+	var keel := vertices.size()
+	vertices.append(Vector3(0.31, -depth, 0))
+	vertices.append(Vector3(-0.31, -depth, 0))
+	_oval_face(&"table", table[0], table[3], table[6])
+	for i in 10:
+		var j := (i + 1) % 10
+		var g := top[2 * i]
+		var mid := top[2 * i + 1]
+		var next := top[2 * j]
+		_oval_face(&"stars", table[i], table[j], stars[i])
+		_oval_face(&"bezels", table[i], g, stars[i])
+		_oval_face(&"halves", g, mid, stars[i])
+		_oval_face(&"halves", mid, next, stars[i])
+	for i in 20:
+		var j := (i + 1) % 20
+		_oval_face(&"girdle", top[i], bottom[i], bottom[j])
+		var end := keel if rim[i].x + rim[j].x > 0.0 else keel + 1
+		_oval_face(&"pavilion", bottom[i], bottom[j], end)
+	_oval_face(&"keel", bottom[5], keel, keel + 1)
+	_oval_face(&"keel", bottom[15], keel, keel + 1)
+
+
+func _oval_face(row: StringName, i: int, j: int, k: int) -> void:
+	var index := planes.size()
+	_face(i, j, k)
+	assert(planes.size() == index + 1)
+	if not facet_rows.has(row):
+		facet_rows[row] = PackedInt32Array()
+	facet_rows[row].append(index)
 
 
 func _clipped_rectangle(rx: float, rz: float, a: float, b: float) -> PackedVector2Array:

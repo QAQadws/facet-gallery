@@ -41,6 +41,7 @@ vec3 rind_color() {
 	if (stone == 2) { return vec3(0.49, 0.51, 0.58); }
 	if (stone == 3) { return vec3(0.63, 0.60, 0.68); }
 	if (stone == 4) { return vec3(0.49, 0.37, 0.28); }
+	if (stone == 6) { return vec3(0.62, 0.54, 0.43); }
 	return vec3(0.70, 0.70, 0.73);
 }
 
@@ -50,6 +51,7 @@ vec3 body_color() {
 	if (stone == 2) { return vec3(0.21, 0.36, 0.80); }
 	if (stone == 3) { return vec3(0.41, 0.17, 0.64); }
 	if (stone == 4) { return vec3(0.84, 0.91, 0.93); }
+	if (stone == 6) { return vec3(0.75, 0.59, 0.24); }
 	return vec3(0.64, 0.68, 0.77);
 }
 
@@ -164,13 +166,21 @@ vec3 studio_radiance(vec3 start, vec3 direction, float blur) {
 	float flag = studio_panel(start,direction,normalize(vec3(-0.69,0.12,0.72)),vec2(3.5,2.3),6.4,blur,far_limit);
 	flag = max(flag,studio_panel(start,direction,normalize(vec3(0.35,0.27,-0.89)),vec2(2.3,3.6),6.7,blur,far_limit));
 	room *= mix(1.0,0.07,flag);
+	if (stone == 6) {
+		// Broad, neutral bounce from a diffuse shooting tent. It brightens what
+		// the table sees through the pavilion; long paths still absorb the fill.
+		float tent_radiance = 0.69 + 0.12 * dot(direction, normalize(studio_key_dir));
+		room += vec3(1.0,0.985,0.955) * tent_radiance * mix(1.0,0.55,flag);
+	}
 	float key = studio_panel(start,direction,normalize(studio_key_dir),vec2(3.10,1.72),7.0,blur,far_limit);
 	float rim = studio_panel(start,direction,normalize(STUDIO_RIM_DIR),vec2(0.95,3.05),6.8,blur,far_limit);
 	float strip = studio_panel(start,direction,normalize(vec3(-0.81,0.30,-0.51)),vec2(1.12,0.25),6.0,blur,far_limit);
 	float fill = studio_panel(start,direction,normalize(STUDIO_FILL_DIR),vec2(4.7,1.25),6.2,blur,far_limit);
 	float bounce = studio_panel(start,direction,normalize(vec3(-0.68,0.20,-0.70)),vec2(2.7,1.35),6.85,blur,far_limit);
-	return room + key*vec3(22.5,21.75,20.8)+rim*vec3(17.0,18.1,19.0)+strip*vec3(15.5,15.3,15.1)
+	vec3 illuminated = room + key*vec3(22.5,21.75,20.8)+rim*vec3(17.0,18.1,19.0)+strip*vec3(15.5,15.3,15.1)
 			+ fill*vec3(13.4,13.1,12.9)+bounce*vec3(7.5,7.5,7.6);
+	// The tent fabric transmits about half the direct softbox radiance.
+	return stone == 6 ? mix(room,illuminated,0.52) : illuminated;
 }
 
 // The matte lap sees broad highlights from those same studio lights.
@@ -425,7 +435,7 @@ void fragment() {
 	vec3 contour = rind_color()*0.11+vec3(0.012);
 	if (stone == 4) { contour = mix(contour, vec3(0.29, 0.34, 0.43), polish); }
 	if (boundary) { color = contour; }
-	if (facet || polish > 0.0) { color = pixel_ink(color); }
+	if (facet || polish > 0.0) { color = pixel_ink(color, stone == 6); }
 	ALBEDO = OUTPUT_IS_SRGB ? color : pow(max(color,vec3(0.0)),vec3(2.2));
 	vec4 clip = clip_from_local * vec4(p,1.0);
 	float ndc = clip.z / clip.w;

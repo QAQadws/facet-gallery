@@ -7,7 +7,7 @@ const Showcase := preload("res://staging/showcase.gd")
 const Glints := preload("res://exhibit/glints.gd")
 const ExhibitAudio := preload("res://audio/exhibit_audio.gd")
 const GalleryControls := preload("res://exhibit/gallery_controls.gd")
-const REST_HEIGHTS := [0.64, 0.51, 0.49, 0.60, 0.60, 0.53]
+const REST_HEIGHTS := [0.64, 0.51, 0.49, 0.60, 0.60, 0.53, 0.5532]
 const HOVER_AMPLITUDE := 0.315
 const HOVER_ANGULAR_SPEED := TAU / 3.0
 const MIN_LIGHT_HEIGHT := sin(deg_to_rad(30.0))
@@ -260,6 +260,10 @@ func _present_sample(t: float) -> void:
 		pose.y += 0.29 * spin
 		pose.x += 0.08 * sin(spin * 1.45)
 		pose.z += 0.09 * sin(spin * 1.12)
+	elif clip_index == 6:
+		# Show the pavilion in three-quarter view, then turn back toward the table.
+		pose.y += 0.78 * sin(spin * 0.78)
+		pose.x += 0.14 * sin(spin * 0.95)
 	else:
 		pose.y += spin * (0.44 if clip_index == 1 else 0.69)
 		pose.x += sin(spin * 1.3) * 0.16

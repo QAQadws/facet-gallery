@@ -282,8 +282,17 @@ func _layout() -> void:
 	specimen_name.add_theme_font_size_override("font_size", title_size)
 	note.add_theme_font_size_override("font_size", note_size)
 	var name_width := specimen_name.get_minimum_size().x
+	var nav_w := 30.0
+	var switch_w := 84.0 if _wide else 68.0
+	var film_w := ceilf(film_button.get_minimum_size().x) + 16
+	var available := content_w - 2 * inside
+	var has_arrows := not _wide and available >= english_name.get_minimum_size().x + film_w + switch_w + 2 * nav_w + 23
+	var right := content_w - inside
+	var switch_x := right - switch_w - (2 * nav_w + 10 if has_arrows else 0.0)
+	var film_x := switch_x - 6 - film_w
+	var title_offset := 10.0 if inside + name_width + 4.0 > film_x else 0.0
 	var can_share := inside * 2 + name_width + 16 + cut_name.get_minimum_size().x <= content_w
-	var copy_top := 78.0 if can_share else 99.0
+	var copy_top := (78.0 if can_share else 99.0) + title_offset
 	var word_wrap := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	var copy_size := face.get_multiline_string_size(note.text, HORIZONTAL_ALIGNMENT_LEFT,
 			content_w - 2 * inside, note_size, -1, word_wrap)
@@ -302,27 +311,19 @@ func _layout() -> void:
 	_put(section_name, section_x, 1, section_name.get_minimum_size().x, header_h)
 	_put(showcase_button, showcase_x, (header_h - 35) / 2, showcase_w, 35)
 	_put(footer, rail_w, info_y, w - rail_w, h - info_y)
-	var nav_w := 30.0
-	var switch_w := 84.0 if _wide else 68.0
-	var film_w := ceilf(film_button.get_minimum_size().x) + 16
-	var available := content_w - 2 * inside
-	var has_arrows := not _wide and available >= english_name.get_minimum_size().x + film_w + switch_w + 2 * nav_w + 23
 	previous.visible = has_arrows
 	following.visible = has_arrows
-	var right := content_w - inside
 	_put(following, right - nav_w, 10, nav_w, 32)
 	_put(previous, right - 2 * nav_w - 4, 10, nav_w, 32)
-	var switch_x := right - switch_w - (2 * nav_w + 10 if has_arrows else 0.0)
-	var film_x := switch_x - 6 - film_w
 	_put(rotate_button, switch_x, 10, switch_w, 32)
 	_put(film_button, film_x, 10, film_w, 32)
 	english_name.visible = film_x - inside - 6 >= english_name.get_minimum_size().x
 	_put(english_name, inside, 10, film_x - inside - 6, 21)
-	_put(specimen_name, inside, 34, minf(content_w - 2 * inside, name_width + 2), 39)
+	_put(specimen_name, inside, 34 + title_offset, minf(content_w - 2 * inside, name_width + 2), 39)
 	if can_share:
-		_put(cut_name, inside + name_width + 16, 39, content_w - 2 * inside - name_width - 16, 32)
+		_put(cut_name, inside + name_width + 16, 39 + title_offset, content_w - 2 * inside - name_width - 16, 32)
 	else:
-		_put(cut_name, inside, 73, content_w - 2 * inside, 20)
+		_put(cut_name, inside, 73 + title_offset, content_w - 2 * inside, 20)
 	_put(note, inside, copy_top, content_w - 2 * inside, maxf(32, h - info_y - copy_top - 7))
 
 	menu_button.visible = not _wide
