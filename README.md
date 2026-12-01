@@ -2,6 +2,8 @@
 
 Facet Gallery is an interactive pixel-art gemstone exhibit built with Godot 4.7.2 and the GL Compatibility renderer. Rotate twelve specimens, move the studio light, and watch each cut take shape in a short, individually scored film. The gallery opens on the ruby. The interface is in Chinese, with English specimen names in the catalog.
 
+This project recreates the gemstone cutting and display sequences from a video by Bilibili creator **timbercyke**. [Watch the original video (BV18YxK6NEPy)](https://www.bilibili.com/video/BV18YxK6NEPy/)
+
 ## Run the gallery
 
 Open `project.godot` in the Godot editor and press **F5**, or run these commands from the repository root on a fresh checkout.
