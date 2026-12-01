@@ -1,0 +1,57 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://exhibit/main.gd" id="1"]
+[ext_resource type="Script" path="res://exhibit/controls.gd" id="2"]
+
+[sub_resource type="ViewportTexture" id="FilmTexture"]
+viewport_path = NodePath("Picture/Film")
+
+[sub_resource type="Environment" id="Environment_studio"]
+background_mode = 1
+background_color = Color(0.8667, 0.8549, 0.8431, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.98, 0.97, 1)
+ambient_light_energy = 0.8
+
+[node name="Exhibit" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Picture" type="TextureRect" parent="."]
+layout_mode = 0
+texture = SubResource("FilmTexture")
+expand_mode = 1
+mouse_filter = 2
+texture_filter = 1
+
+[node name="Film" type="SubViewport" parent="Picture"]
+size = Vector2i(320, 200)
+handle_input_locally = false
+own_world_3d = true
+render_target_update_mode = 4
+
+[node name="Studio" type="Node3D" parent="Picture/Film"]
+
+[node name="Environment" type="WorldEnvironment" parent="Picture/Film/Studio"]
+environment = SubResource("Environment_studio")
+
+[node name="Camera" type="Camera3D" parent="Picture/Film/Studio"]
+projection = 1
+keep_aspect = 0
+size = 3.3
+current = true
+
+[node name="KeyLight" type="DirectionalLight3D" parent="Picture/Film/Studio"]
+rotation_degrees = Vector3(-68, -85, 0)
+light_energy = 0.9
+
+[node name="LabelsAndControls" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")

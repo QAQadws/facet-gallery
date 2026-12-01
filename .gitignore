@@ -1,0 +1,14 @@
+# Local Godot and Python build state
+.godot/
+/android/
+/exports/
+__pycache__/
+*.py[cod]
+
+# Captured frames and rendered previews
+*.png
+*.png.import
+*.mp4
+*.mp4.import
+*.gif
+*.gif.import
