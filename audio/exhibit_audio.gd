@@ -7,7 +7,8 @@ const TRACKS: Array[AudioStream] = [
 	preload("res://audio/opal.ogg"), preload("res://audio/diamond.ogg"),
 	preload("res://audio/quartz_beer.ogg"), preload("res://audio/kunzite.ogg"),
 	preload("res://audio/tanzanite.ogg"), preload("res://audio/cats_eye.ogg"),
-	preload("res://audio/malachite.ogg"), preload("res://audio/showcase.ogg"),
+	preload("res://audio/malachite.ogg"), preload("res://audio/aurora_aster.ogg"),
+	preload("res://audio/showcase.ogg"),
 ]
 
 var _player := AudioStreamPlayer.new()

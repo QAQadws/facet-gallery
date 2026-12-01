@@ -14,6 +14,7 @@ const IOR_RGB: Array[Vector3] = [
 	Vector3(1.688, 1.695, 1.708), # Tanzanite
 	Vector3(1.745, 1.752, 1.764), # Olive cat's-eye cabochon
 	Vector3(1.78, 1.81, 1.85), # Effective polished malachite interface
+	Vector3(1.727, 1.742, 1.766), # Imaginary layered aurora crystal
 ]
 
 ## Absorption in inverse model units. These specimen concentrations are art
@@ -30,4 +31,5 @@ const ABSORPTION_RGB: Array[Vector3] = [
 	Vector3(1.67, 1.00, 0.24),
 	Vector3(0.82, 1.05, 3.60),
 	Vector3(80.0, 80.0, 80.0),
+	Vector3(0.74, 0.99, 0.43),
 ]

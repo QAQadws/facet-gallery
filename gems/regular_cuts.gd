@@ -60,6 +60,8 @@ func build(index: int, stock: Vector3, bench_pose: Basis, first_normal: Vector3)
 			_cabochon(CAT_DOME, 0.0, 0.27)
 		10:
 			_cabochon(MALACHITE_DOME, PEAR_TAPER, 0.20)
+		11:
+			_aster_crown()
 	# Fit every vertex inside the original ellipsoid, including the corners
 	# of rectangular cuts. No rounded stock can break a finished plane.
 	var largest := 0.0
@@ -284,6 +286,53 @@ func _trilliant() -> void:
 		_indexed_face(&"pavilion", belt[first], left, culet)
 		_indexed_face(&"pavilion", belt[first + 4], right, culet)
 		_indexed_face(&"pavilion", left, right, culet)
+
+
+func _aster_crown() -> void:
+	# Eight long kite faces meet a small octagonal table. Each point of the
+	# star reaches the girdle, with two small shoulder facets in each gap.
+	var rim := _ellipse(16, 1.0, 1.14)
+	var tips := PackedVector2Array()
+	var gaps := PackedVector2Array()
+	var lower := PackedVector2Array()
+	for i in 8:
+		tips.append(rim[2 * i])
+		gaps.append(rim[2 * i + 1])
+		# Clip the eight corners of an octagon lightly to keep its silhouette.
+		rim[2 * i + 1] *= 0.957
+		var angle := TAU * i / 8.0 + 0.25
+		lower.append(Vector2(cos(angle), 1.14 * sin(angle)))
+	var table_fraction := 0.22
+	var shoulder_fraction := 0.64
+	var table_y := 0.555
+	var belt_y := 0.045
+	# Both shoulders on a kite belong to the plane through its inner and outer tips.
+	var shoulder_y := belt_y + (table_y - belt_y) * (1.0 - shoulder_fraction * cos(PI / 8.0)) / (1.0 - table_fraction)
+	var table := _ring(tips, Vector3(table_fraction, table_y, 0))
+	var shoulder := _ring(gaps, Vector3(shoulder_fraction, shoulder_y, 0))
+	var top := _ring(rim, Vector3(1, belt_y, 0))
+	var bottom := _ring(rim, Vector3(1, -0.035, 0))
+	# Offset the pavilion ring from the star. Its mirrors return light along
+	# a different azimuth than the crown facets directly above them.
+	var mirrors := _ring(lower, Vector3(0.61, -0.45, 0))
+	var culet := vertices.size()
+	vertices.append(Vector3.DOWN * 0.82)
+	_indexed_face(&"table", table[0], table[2], table[4])
+	for i in 8:
+		var next := (i + 1) % 8
+		var tip := 2 * i
+		var mid := tip + 1
+		var next_tip := 2 * next
+		_indexed_face(&"stars", table[i], table[next], shoulder[i])
+		_indexed_face(&"kites", table[i], top[tip], shoulder[i])
+		_indexed_face(&"wings", shoulder[i], top[tip], top[mid])
+		_indexed_face(&"wings", shoulder[i], top[mid], top[next_tip])
+		_indexed_face(&"waist", top[tip], bottom[tip], bottom[mid])
+		_indexed_face(&"waist", top[mid], bottom[mid], bottom[next_tip])
+		_indexed_face(&"pavilion", mirrors[i], bottom[tip], bottom[mid])
+		_indexed_face(&"pavilion", mirrors[i], bottom[mid], bottom[next_tip])
+		_indexed_face(&"pavilion", mirrors[i], bottom[next_tip], mirrors[next])
+		_indexed_face(&"culet", culet, mirrors[i], mirrors[next])
 
 
 func _cabochon(axes: Vector3, taper: float, heel_depth: float) -> void:

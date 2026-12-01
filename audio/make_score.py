@@ -151,21 +151,62 @@ def cabochon(duration, polish, pitch, cut_frames, ringing, rng):
     return track
 
 
+def aster_chime(pitch, duration):
+    """A struck crystal doublet: its upper pair beats, then leaves a single note."""
+    t = clock(duration)
+    fundamental = np.sin(TAU * pitch * t) * np.exp(-t / .72)
+    doublet = np.sin(TAU * 2.01 * pitch * t) * np.cos(TAU * 1.7 * t)
+    upper = .19 * doublet + .12 * np.sin(TAU * 3.94 * pitch * t)
+    envelope = (1 - np.exp(-t / .008)) * np.minimum(1, (duration - t) / .10)
+    return (fundamental + upper * np.exp(-t / .43)) * envelope
+
+
+def aurora_aster(rng):
+    cuts = (21, 36, 50, 63, 75, 86, 97, 107, 117, 127, 136, 145, 153, 161, 168, 175, 181, 187, 192)
+    polish = 6.6
+    track = np.zeros((12 * RATE, 2))
+    root = 293.66  # D4. The cutting phrase foreshadows D–A–B–F# at the reveal.
+    motif = (1.0, 1.5, 5 / 3, 1.25)
+    for i, frame in enumerate(cuts):
+        start = frame / FPS
+        size = 1.08 - .52 * start / polish
+        pan = .18 * math.sin(i * TAU / 8)
+        place(track, start, .13 * chip(root * (2.5 + start / polish), size, rng), pan)
+        if i % 4 == 0:
+            note = motif[(i // 4) % len(motif)]
+            place(track, start + .012, .09 * bell(root * note, .68, .14), pan)
+
+    # A bowed fifth leads into the polish. The high voice answers the first
+    # four-note phrase in reverse, ending on the same D, two octaves up.
+    bow = aster_chime(1.5 * root, .53)[::-1]
+    place(track, polish - .53, .068 * bow, -.18)
+    place(track, polish, .19 * bell(root, 3.2, .81), -.12)
+    phrase = [(0, 2.0, .25, -.12), (.28, 3.0, .16, .14),
+              (.51, 10 / 3, .14, .28), (.97, 2.5, .14, .04),
+              (2.03, 2.5, .10, .26), (2.36, 10 / 3, .095, .14),
+              (2.83, 3.0, .08, -.10), (3.40, 4.0, .092, -.21)]
+    for delay, ratio, level, pan in phrase:
+        chime = level * aster_chime(root * ratio, min(2.0, 12 - polish - delay - .14))
+        place(track, polish + delay, chime, pan)
+        place(track, polish + delay + .14, .095 * chime, -pan)
+    return track
+
+
 def showcase(rng):
     track = np.zeros((round(9.5 * RATE), 2))
     # The camera approaches from the left. Each sound starts when its stone
     # first touches a tread, panned in the order heard across the three rows.
-    seats = [(392, -.34), (659, -.11), (494, .11), (740, .34),
-             (523, -.26), (880, 0), (587.33, .26),
-             (698.46, -.34), (554.37, -.11), (783.99, .11), (349.23, .34)]
-    for i, (pitch, pan) in enumerate(seats):
+    seats = (392, 659, 494, 740, 523, 880, 587.33, 698.46, 554.37, 783.99, 349.23, 587.33)
+    for i, pitch in enumerate(seats):
+        pan = .23 * (i % 4 - 1.5)
         start = (22 + 7 * i) / FPS
         place(track, start, .073 * chip(pitch * 2, .8, rng), pan)
         place(track, start + .016, .094 * bell(pitch, .95, .22), pan)
 
+    closure = 140 / FPS
     for pitch, level, tail in [(135, .23, .49), (269.3, .12, .75), (537.1, .064, 1.7)]:
-        place(track, 4.40, level * bell(pitch, 4.8, tail))
-    place(track, 4.47, .051 * bell(805, 3.3, .71), .29)
+        place(track, closure, level * bell(pitch, 4.8, tail))
+    place(track, closure + .07, .051 * bell(805, 3.3, .71), .29)
     return track
 
 
@@ -178,6 +219,7 @@ def main():
     tracks["tanzanite"] = exhibit(11, 6.3, 466.16, -.10, tanzanite_cuts, np.random.default_rng(73))
     tracks["cats_eye"] = cabochon(10, 5.6, 415.30, cats_eye_cuts, True, np.random.default_rng(79))
     tracks["malachite"] = cabochon(10.5, 5.9, 261.63, malachite_cuts, False, np.random.default_rng(83))
+    tracks["aurora_aster"] = aurora_aster(np.random.default_rng(89))
     # A shared gain preserves the original balance between specimens.
     gain = 28000 / max(np.max(np.abs(track)) for track in tracks.values())
     encoder = sys.argv[1] if len(sys.argv) > 1 else "ffmpeg"

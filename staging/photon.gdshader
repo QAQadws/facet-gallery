@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 #include "res://staging/light_path.gdshaderinc"
 #include "res://gems/opal_medium.gdshaderinc"
+#include "res://gems/aurora_bands.gdshaderinc"
 
 uniform mat3 stone_basis;
 uniform vec3 ior_rgb;
@@ -56,6 +57,11 @@ bool landing(vec2 cell, vec2 source_disk, int band, out vec2 spot, out float pow
 		scatter_depth += sigma_s * span.y;
 		p = inside + span.y*travel;
 		n = stock_normal(p,faces.y);
+		if (medium_index == 11 && bounce == 0) {
+			// Light selected by the layers is redirected into the stone. The
+			// complementary part stays in the beam traced toward the plinth.
+			energy *= 1.0 - 0.46*aster_band(n,travel)[band];
+		}
 		vec3 outgoing = refract(travel,-n,ior);
 		if (dot(outgoing,outgoing) > 0.01) {
 			vec3 exit_point = stone_basis*p + stone_here;

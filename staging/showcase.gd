@@ -20,18 +20,10 @@ var _ground_material := ShaderMaterial.new()
 var _last_light := Vector3.ZERO
 
 func get_slot(index: int) -> Vector3:
-	# Offset the middle three stones by half a seat so they show between the
-	# four stones of the front and back rows when viewed through the glass.
-	var row := 0
-	var column := clampi(index, 0, 10)
-	if column >= 7:
-		row = 2
-		column -= 7
-	elif column >= 4:
-		row = 1
-		column -= 4
-	var center := 1.0 if row == 1 else 1.5
-	return Vector3((column - center) * 2.03, HEIGHTS[row], (row - 1) * STEP_DEPTH)
+	var seat := clampi(index, 0, HEIGHTS.size() * 4 - 1)
+	var row := floori(seat / 4.0)
+	var column := seat % 4
+	return Vector3((column - 1.5) * 2.03, HEIGHTS[row], (row - 1) * STEP_DEPTH)
 
 func _ready() -> void:
 	var plinth := _surface("e9e7e7", "c7c5c9", "a8a6ac")

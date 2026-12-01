@@ -11,9 +11,9 @@ const Catalog := preload("res://exhibit/catalog.gd")
 const MAX_STRIKES := 96
 const MATTE_UNIFORMS := [&"matte_dark", &"matte_mid", &"matte_light"]
 const CAMERA_DIRECTION := Vector3(0.0, 5.15, 8.2)
-const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38, -0.24, -0.3343, 0.0972, -0.025, 0.035]
-const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29, 0.935, 0.8471, 0.8035, 1.15, 1.12]
-const ROLLS := [0.035, 0.035, 0.035, 0.035, 0.028, 0.035, 0.035, -0.3254, -0.0428, -0.035, 0.065]
+const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38, -0.24, -0.3343, 0.0972, -0.025, 0.035, 0.11]
+const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29, 0.935, 0.8471, 0.8035, 1.15, 1.12, 1.0]
+const ROLLS := [0.035, 0.035, 0.035, 0.035, 0.028, 0.035, 0.035, -0.3254, -0.0428, -0.035, 0.065, -0.04]
 const ROUGH_RADII: Array[Vector3] = [
 	Vector3(1.04, 1.04, 1.04), Vector3(1.30, 0.74, 1.04),
 	Vector3(1.04, 0.86, 0.98), Vector3(1.16, 1.16, 1.16),
@@ -21,6 +21,7 @@ const ROUGH_RADII: Array[Vector3] = [
 	Vector3(1.27, 0.90, 1.01),
 	Vector3(1.43, 0.85, 1.05), Vector3(1.26, 0.88, 1.29),
 	Vector3(0.95, 0.81, 1.20), Vector3(0.99, 0.65, 1.29),
+	Vector3(1.18, 0.94, 1.28),
 ]
 
 static func cutting_pose(index: int) -> Vector3:

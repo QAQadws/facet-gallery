@@ -14,4 +14,5 @@ const COLORS := [
 	[Color("#283758"), Color("#596ea9"), Color("#9daada")], # Tanzanite
 	[Color("#564830"), Color("#97834b"), Color("#c2ae76")], # Cat's eye
 	[Color("#173e32"), Color("#326b50"), Color("#6b9580")], # Malachite
+	[Color("#30244f"), Color("#645682"), Color("#ac9bc0")], # Aurora Aster
 ]

@@ -46,6 +46,7 @@ vec3 rind_color() {
 	if (stone == 8) { return vec3(0.45,0.46,0.56); }
 	if (stone == 9) { return vec3(0.56,0.52,0.35); }
 	if (stone == 10) { return vec3(0.28,0.42,0.35); }
+	if (stone == 11) { return vec3(0.45,0.41,0.52); }
 	return vec3(0.70, 0.70, 0.73);
 }
 
@@ -60,6 +61,7 @@ vec3 body_color() {
 	if (stone == 8) { return vec3(0.42,0.48,0.75); }
 	if (stone == 9) { return vec3(0.61,0.52,0.29); }
 	if (stone == 10) { return vec3(0.18,0.43,0.32); }
+	if (stone == 11) { return vec3(0.52,0.42,0.75); }
 	return vec3(0.64, 0.68, 0.77);
 }
 
@@ -229,6 +231,7 @@ float transmitted_studio(vec3 local_exit,vec3 outgoing,float blur,int band,mat4 
 #include "res://gems/opal.gdshaderinc"
 #include "res://gems/directional_absorption.gdshaderinc"
 #include "res://gems/cabochon.gdshaderinc"
+#include "res://gems/aurora_medium.gdshaderinc"
 
 float trace_wavelength(vec3 entry, vec3 incident, vec3 geometric_normal, vec3 surface_normal,
 		int band, float blur, mat4 world_from_stone) {
@@ -324,8 +327,12 @@ vec3 crystal(vec3 p, vec3 ray, vec3 normal, vec4 bevel, float polish, mat4 world
 	for (int i=0; i<sample_count; i++) {
 		vec3 interface_normal = i == 0 ? surface : bevel.xyz;
 		float weight = i == 0 ? 1.0-bevel_fraction : bevel_fraction;
-		for (int band=0; band<3; band++) {
-			linear[band] += weight*trace_wavelength(p,ray,normal,interface_normal,band,blur,world_from_stone);
+		if (stone == 11) {
+			linear += weight*aster_return(p,ray,normal,interface_normal,blur,world_from_stone);
+		} else {
+			for (int band=0; band<3; band++) {
+				linear[band] += weight*trace_wavelength(p,ray,normal,interface_normal,band,blur,world_from_stone);
+			}
 		}
 	}
 	return optical_srgb(linear);
@@ -426,6 +433,8 @@ void fragment() {
 	if (stone == 10) {
 		vec3 layers = optical_srgb(malachite_albedo(p)*(0.62+0.40*max(day,0.0)));
 		color = mix(color,layers,facet ? 0.74 : 0.40);
+	} else if (stone == 11 && facet && finish_age < 17) {
+		color = aster_ground_face(color,p,ray,n);
 	}
 	// A blow removes the cap in a single frame. Only the freshly exposed face
 	// catches the contact light; its plane stays at the same depth afterwards.

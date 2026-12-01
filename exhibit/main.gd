@@ -70,7 +70,9 @@ func _ready() -> void:
 		# The two flat-bottomed cabochons rest on their bases. Tilt the other
 		# specimens slightly to show the pavilion, then seat the lowest vertex.
 		if index != 9 and index != 10:
-			stone.rotation = Vector3(0.23, 0, 0.10 * sin(index))
+			# The star crown faces the camera through the cloche's closing orbit.
+			var tilt := 0.80 if index == 11 else 0.23
+			stone.rotation = Vector3(tilt, 0, 0.10 * sin(index))
 		var local_down := stone.basis.transposed() * Vector3.DOWN
 		_rest_heights.append(stone.finished_diagram.support(local_down))
 		collection.append(stone)
@@ -284,6 +286,11 @@ func _present_sample(t: float) -> void:
 		# Follow the bands around the belly of the drop and back to its point.
 		pose.y += 0.93 * sin(spin * 0.78)
 		pose.x -= 0.15 * sin(spin * 0.94)
+	elif clip_index == 11:
+		# Show the radial crown first, rock to the pavilion and return to the star.
+		pose.x -= 0.48 * sin(spin * 0.71)
+		pose.y += 0.64 * sin(spin * 0.88)
+		pose.z += 0.14 * sin(spin * 1.14)
 	else:
 		pose.y += spin * (0.44 if clip_index == 1 else 0.69)
 		pose.x += sin(spin * 1.3) * 0.16
@@ -320,7 +327,7 @@ func _present_collection(t: float) -> void:
 	var diagonal := Vector2(Showcase.WIDTH, Showcase.DEPTH).length()
 	var view_arm := arm.normalized()
 	_frame_camera(diagonal + 0.72, Showcase.COVER_TOP * view_arm.x + diagonal * view_arm.y + 0.72)
-	showcase.set_cover(smoothstep(3.40, 4.40, t))
+	showcase.set_cover(smoothstep(110.0 / 30.0, 140.0 / 30.0, t))
 	for index in collection.size():
 		var stone := collection[index]
 		# First contact is frame 22, then every seventh frame (30 fps).

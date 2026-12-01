@@ -15,7 +15,8 @@ const LAP_HIGHLIGHTS: Array[Vector3] = [
 	Vector3(0.2031, 0.3403, 0.7607), Vector3(0.0450, 0.2327, 0.7917),
 	Vector3(-0.35302, 0.37900, 0.37452),
 	Vector3(-0.61547, 0.39903, -0.42900), Vector3(-0.59345, 0.29420, -0.06473),
-	Vector3(0.07969, 0.63703, -0.17884), Vector3(-0.07866, 0.19317, -0.97911)]
+	Vector3(0.07969, 0.63703, -0.17884), Vector3(-0.07866, 0.19317, -0.97911),
+	Vector3(-0.38996, 0.39486, -0.30500)]
 
 @onready var _key_light: DirectionalLight3D = get_parent().get_node("Studio/KeyLight")
 @onready var _bench_key := _key_light.global_basis.z.normalized()

@@ -43,6 +43,16 @@ const uint MINERAL_INKS[] = {
 	0x47695cu,0x688779u,0xa7b8adu,0xd8e4dcu
 };
 
+// Deep blue-violet anchors and saturated intermediate inks for the layered star cut.
+const uint AURORA_INKS[] = {
+	0x17152eu,0x292349u,0x34306au,0x47418fu,0x645cbeu,0x8b83e7u,
+	0x123651u,0x125976u,0x137d97u,0x15a9b7u,0x30d5d4u,0x8bf0e5u,
+	0x602456u,0x963071u,0xc34087u,0xeb5a9bu,0xfe90b1u,0xffc4ccu,
+	0xa14b51u,0xd46d55u,0xf79965u,0xffbe76u,0xffdf9cu,0xffedcbu,
+	0x986a4cu,0xba8652u,0xd3a35bu,0xeabd78u,0x66e5e6u,0xb9f6f3u,
+	0xd74099u,0xfb75b5u,0xffb1d8u,0x526c8du,0x797394u,0x927286u,0xc5a8a0u
+};
+
 vec3 display_coordinates(vec3 rgb) {
 	float luma = dot(rgb, vec3(0.28, 0.57, 0.15));
 	return vec3(luma * 1.65, (rgb.r-rgb.g)*0.65, (rgb.b-luma)*0.90);
@@ -83,6 +93,10 @@ vec3 pixel_ink(vec3 color, int specimen) {
 		int first = (specimen-7)*16;
 		for (int i = 0; i < 16; i++) {
 			compare_ink(MINERAL_INKS[first+i],target,nearest,ink);
+		}
+	} else if (specimen == 11) {
+		for (int i = 0; i < AURORA_INKS.length(); i++) {
+			compare_ink(AURORA_INKS[i],target,nearest,ink);
 		}
 	}
 	return ink;

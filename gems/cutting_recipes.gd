@@ -15,6 +15,7 @@ const INDEXED_FRAMES := {
 	8: [24, 40, 55, 69, 82, 94, 106, 116, 126, 136, 144, 151, 158, 165, 171, 176, 180, 184],
 	9: [23, 40, 56, 69, 81, 92, 103, 113, 123, 132, 141, 149, 157, 163],
 	10: [20, 34, 48, 61, 74, 85, 97, 109, 119, 130, 140, 149, 157, 165, 172],
+	11: [21, 36, 50, 63, 75, 86, 97, 107, 117, 127, 136, 145, 153, 161, 168, 175, 181, 187, 192],
 }
 const INDEXED_LAPS := {
 	7: {&"waist": Vector2i(0, 4), &"base": Vector2i(3, 3), &"pavilion": Vector2i(2, 12),
@@ -25,6 +26,9 @@ const INDEXED_LAPS := {
 		&"crown": Vector2i(3, 13), &"summit": Vector2i(7, 13)},
 	10: {&"base": Vector2i(2, 2), &"waist": Vector2i(0, 6), &"shoulder": Vector2i(1, 10),
 		&"crown": Vector2i(4, 14), &"summit": Vector2i(9, 14)},
+	11: {&"waist": Vector2i(0, 8), &"pavilion": Vector2i(1, 15), &"culet": Vector2i(4, 12),
+		&"table": Vector2i(6, 6), &"wings": Vector2i(4, 17), &"kites": Vector2i(2, 18),
+		&"stars": Vector2i(9, 18)},
 }
 
 ## Chapter-local hit frames at 30 fps. The unit sphere faces +Z, with +Y up.
