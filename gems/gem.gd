@@ -11,22 +11,26 @@ const Catalog := preload("res://exhibit/catalog.gd")
 const MAX_STRIKES := 96
 const MATTE_UNIFORMS := [&"matte_dark", &"matte_mid", &"matte_light"]
 const CAMERA_DIRECTION := Vector3(0.0, 5.15, 8.2)
-const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38, -0.24]
-const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29, 0.935]
+const START_ANGLES := [0.35, 0.17, 0.26, 0.54, -0.216, 0.38, -0.24, -0.3343, 0.0972, -0.025, 0.035]
+const TILTS := [0.13, 0.09, 0.18, 0.02, 0.020, -0.29, 0.935, 0.8471, 0.8035, 1.15, 1.12]
+const ROLLS := [0.035, 0.035, 0.035, 0.035, 0.028, 0.035, 0.035, -0.3254, -0.0428, -0.035, 0.065]
 const ROUGH_RADII: Array[Vector3] = [
 	Vector3(1.04, 1.04, 1.04), Vector3(1.30, 0.74, 1.04),
 	Vector3(1.04, 0.86, 0.98), Vector3(1.16, 1.16, 1.16),
 	Vector3(1.195, 0.80, 0.93), Vector3(1.23, 1.23, 1.23),
 	Vector3(1.27, 0.90, 1.01),
+	Vector3(1.43, 0.85, 1.05), Vector3(1.26, 0.88, 1.29),
+	Vector3(0.95, 0.81, 1.20), Vector3(0.99, 0.65, 1.29),
 ]
 
 static func cutting_pose(index: int) -> Vector3:
-	return Vector3(TILTS[index], START_ANGLES[index], 0.028 if index == 4 else 0.035)
+	return Vector3(TILTS[index], START_ANGLES[index], ROLLS[index])
 
 var specimen := 0
 var progress := 0.0
 var active_strikes := 0
 var tool_planes := PackedVector4Array()
+var finished_diagram: RegularCut
 var _body: MeshInstance3D
 var _cut: ShaderMaterial
 var _strike_frames := PackedInt32Array()
@@ -93,7 +97,7 @@ func _prepare_measured_cuts(radius: Vector3, pose: Basis) -> void:
 	var front := ((inverse_pose * CAMERA_DIRECTION) / radius).normalized()
 	var bench := Basis(right, front.cross(right).normalized(), front)
 	var first := _to_model_plane(Recipes.BLOWS[specimen][0][1], bench, radius)
-	var diagram := RegularCut.new()
+	var diagram := finished_diagram
 	diagram.build(specimen, radius, pose, Vector3(first.x, first.y, first.z))
 
 	var schedule: Array = []
@@ -162,16 +166,24 @@ func _prepare_measured_cuts(radius: Vector3, pose: Basis) -> void:
 func _prepare_cuts() -> void:
 	var radius := ROUGH_RADII[specimen]
 	var pose := Basis.from_euler(cutting_pose(specimen))
+	finished_diagram = RegularCut.new()
 	tool_planes.clear()
 	_strike_frames.clear()
-	if specimen == 6:
-		var diagram := RegularCut.new()
+	if specimen >= 6:
+		var diagram := finished_diagram
 		diagram.build(specimen, radius, pose, Vector3.UP)
-		var passes := Recipes.oval_passes(diagram.facet_rows)
+		var passes: Array[PackedInt32Array]
+		var frames: Array
+		if specimen == 6:
+			passes = Recipes.oval_passes(diagram.facet_rows)
+			frames = Recipes.OVAL_FRAMES
+		else:
+			passes = Recipes.indexed_passes(specimen, diagram.facet_rows, diagram.planes)
+			frames = Recipes.INDEXED_FRAMES[specimen]
 		for beat in passes.size():
 			for index in passes[beat]:
 				tool_planes.append(diagram.planes[index])
-				_strike_frames.append(Recipes.OVAL_FRAMES[beat])
+				_strike_frames.append(frames[beat])
 	else:
 		_prepare_measured_cuts(radius, pose)
 	assert(tool_planes.size() <= MAX_STRIKES)
@@ -180,6 +192,9 @@ func _prepare_cuts() -> void:
 	tool_planes.resize(MAX_STRIKES)
 	_cut.set_shader_parameter("rough_radii", radius)
 	_cut.set_shader_parameter("stone", specimen)
+	if specimen == 9 or specimen == 10:
+		_cut.set_shader_parameter("cabochon_axes", RegularCut.CAT_DOME if specimen == 9 else RegularCut.MALACHITE_DOME)
+		_cut.set_shader_parameter("cabochon_taper", 0.0 if specimen == 9 else RegularCut.PEAR_TAPER)
 	_cut.set_shader_parameter("rough_planes", tool_planes)
 	_cut.set_shader_parameter("strike_frames", times)
 	var tones: Array = Matte.COLORS[specimen]

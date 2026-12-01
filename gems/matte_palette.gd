@@ -10,4 +10,8 @@ const COLORS := [
 	[Color("#8a9db5"), Color("#b4c9d9"), Color("#d3e2e8")], # Opal
 	[Color("#252936"), Color("#595f6f"), Color("#9ea7bc")], # Diamond
 	[Color("#694022"), Color("#a97535"), Color("#caa563")], # Beer quartz
+	[Color("#765a75"), Color("#ba96b8"), Color("#dec4d8")], # Kunzite
+	[Color("#283758"), Color("#596ea9"), Color("#9daada")], # Tanzanite
+	[Color("#564830"), Color("#97834b"), Color("#c2ae76")], # Cat's eye
+	[Color("#173e32"), Color("#326b50"), Color("#6b9580")], # Malachite
 ]

@@ -9,6 +9,24 @@ const OVAL_LAPS := {
 	&"halves": Vector2i(10, 1), &"stars": Vector2i(11, 2),
 }
 
+# Each row's two beat indices select the first and last laps on that band.
+const INDEXED_FRAMES := {
+	7: [21, 38, 52, 66, 78, 89, 100, 109, 119, 128, 137, 145, 153, 160, 167, 174],
+	8: [24, 40, 55, 69, 82, 94, 106, 116, 126, 136, 144, 151, 158, 165, 171, 176, 180, 184],
+	9: [23, 40, 56, 69, 81, 92, 103, 113, 123, 132, 141, 149, 157, 163],
+	10: [20, 34, 48, 61, 74, 85, 97, 109, 119, 130, 140, 149, 157, 165, 172],
+}
+const INDEXED_LAPS := {
+	7: {&"waist": Vector2i(0, 4), &"base": Vector2i(3, 3), &"pavilion": Vector2i(2, 12),
+		&"table": Vector2i(6, 6), &"crown": Vector2i(1, 15)},
+	8: {&"waist": Vector2i(0, 8), &"table": Vector2i(7, 7), &"pavilion": Vector2i(3, 15),
+		&"crown": Vector2i(1, 17)},
+	9: {&"base": Vector2i(1, 1), &"waist": Vector2i(0, 6), &"shoulder": Vector2i(2, 9),
+		&"crown": Vector2i(3, 13), &"summit": Vector2i(7, 13)},
+	10: {&"base": Vector2i(2, 2), &"waist": Vector2i(0, 6), &"shoulder": Vector2i(1, 10),
+		&"crown": Vector2i(4, 14), &"summit": Vector2i(9, 14)},
+}
+
 ## Chapter-local hit frames at 30 fps. The unit sphere faces +Z, with +Y up.
 ## A cut keeps n.dot(p) <= h. Companion planes at the same frame trim the far rim.
 const BLOWS := [
@@ -205,4 +223,25 @@ static func oval_passes(rows: Dictionary[StringName, PackedInt32Array]) -> Array
 			var beat := timing.x + step * timing.y
 			passes[beat].append(faces[index])
 			passes[beat].append(faces[index + pair_count])
+	return passes
+
+
+static func indexed_passes(index: int, rows: Dictionary[StringName, PackedInt32Array],
+		planes: PackedVector4Array) -> Array[PackedInt32Array]:
+	var passes: Array[PackedInt32Array] = []
+	for frame in INDEXED_FRAMES[index]:
+		passes.append(PackedInt32Array())
+	for row: StringName in INDEXED_LAPS[index]:
+		var beats: Vector2i = INDEXED_LAPS[index][row]
+		var faces: Array[int] = []
+		faces.assign(rows[row])
+		faces.sort_custom(func(a: int, b: int) -> bool:
+			return atan2(planes[a].z, planes[a].x) < atan2(planes[b].z, planes[b].x))
+		# Alternate the near and far half of the mounting as the wheel advances.
+		var half := ceili(faces.size() * 0.5)
+		for i in faces.size():
+			var face := faces[floori(i * 0.5) + (i % 2) * half]
+			var fraction := float(i) / maxi(faces.size() - 1, 1)
+			var beat := roundi(lerpf(beats.x, beats.y, fraction))
+			passes[beat].append(face)
 	return passes

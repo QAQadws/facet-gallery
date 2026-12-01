@@ -42,6 +42,10 @@ vec3 rind_color() {
 	if (stone == 3) { return vec3(0.63, 0.60, 0.68); }
 	if (stone == 4) { return vec3(0.49, 0.37, 0.28); }
 	if (stone == 6) { return vec3(0.62, 0.54, 0.43); }
+	if (stone == 7) { return vec3(0.64,0.56,0.62); }
+	if (stone == 8) { return vec3(0.45,0.46,0.56); }
+	if (stone == 9) { return vec3(0.56,0.52,0.35); }
+	if (stone == 10) { return vec3(0.28,0.42,0.35); }
 	return vec3(0.70, 0.70, 0.73);
 }
 
@@ -52,6 +56,10 @@ vec3 body_color() {
 	if (stone == 3) { return vec3(0.41, 0.17, 0.64); }
 	if (stone == 4) { return vec3(0.84, 0.91, 0.93); }
 	if (stone == 6) { return vec3(0.75, 0.59, 0.24); }
+	if (stone == 7) { return vec3(0.80,0.60,0.76); }
+	if (stone == 8) { return vec3(0.42,0.48,0.75); }
+	if (stone == 9) { return vec3(0.61,0.52,0.29); }
+	if (stone == 10) { return vec3(0.18,0.43,0.32); }
 	return vec3(0.64, 0.68, 0.77);
 }
 
@@ -150,9 +158,10 @@ vec3 studio_radiance(vec3 start, vec3 direction, float blur) {
 	float ceiling = smoothstep(-0.12,0.87,direction.y);
 	vec3 room = mix(vec3(0.010,0.011,0.016),vec3(0.105,0.12,0.15),ceiling);
 	float far_limit = 100000.0;
+	vec3 floor_hit = vec3(0.0);
 	if (direction.y < -0.0001 && start.y > 0.0) {
 		far_limit = -start.y/direction.y;
-		vec3 floor_hit = start+far_limit*direction;
+		floor_hit = start+far_limit*direction;
 		vec2 light_pool = floor_hit.xz-vec2(0.72,0.36);
 		float lit = 0.33+2.45*exp(-0.26*dot(light_pool,light_pool));
 		room = vec3(0.85,0.82,0.78)*lit;
@@ -171,6 +180,20 @@ vec3 studio_radiance(vec3 start, vec3 direction, float blur) {
 		// the table sees through the pavilion; long paths still absorb the fill.
 		float tent_radiance = 0.69 + 0.12 * dot(direction, normalize(studio_key_dir));
 		room += vec3(1.0,0.985,0.955) * tent_radiance * mix(1.0,0.55,flag);
+	} else if (stone == 7 || stone == 8) {
+		float bounce_fill = stone == 7 ? 0.68 : 0.59;
+		room += vec3(bounce_fill) * (0.88+0.12*direction.y) * mix(1.0,0.22,flag);
+	}
+	if (stone == 7 && far_limit < 1000.0) {
+		// The long step cut faces a white bounce card with a black strip on it.
+		// Adjacent pavilion steps show different parts of the same card.
+		float offset = abs(floor_hit.z+2.05-0.15*floor_hit.x);
+		float softness = max(0.04,blur*far_limit);
+		float ends = 1.0-smoothstep(2.0,3.5,abs(floor_hit.x));
+		float paper = ends*(1.0-smoothstep(2.0,5.0,offset));
+		float strip = ends*(1.0-smoothstep(0.44-softness,0.44+softness,offset));
+		room = mix(room,vec3(1.38,1.34,1.38),0.76*paper);
+		room = mix(room,vec3(0.017,0.016,0.019),strip);
 	}
 	float key = studio_panel(start,direction,normalize(studio_key_dir),vec2(3.10,1.72),7.0,blur,far_limit);
 	float rim = studio_panel(start,direction,normalize(STUDIO_RIM_DIR),vec2(0.95,3.05),6.8,blur,far_limit);
@@ -180,7 +203,9 @@ vec3 studio_radiance(vec3 start, vec3 direction, float blur) {
 	vec3 illuminated = room + key*vec3(22.5,21.75,20.8)+rim*vec3(17.0,18.1,19.0)+strip*vec3(15.5,15.3,15.1)
 			+ fill*vec3(13.4,13.1,12.9)+bounce*vec3(7.5,7.5,7.6);
 	// The tent fabric transmits about half the direct softbox radiance.
-	return stone == 6 ? mix(room,illuminated,0.52) : illuminated;
+	if (stone == 6) { return mix(room,illuminated,0.52); }
+	if (stone == 7 || stone == 8) { return mix(room,illuminated,stone == 7 ? 0.68 : 0.46); }
+	return illuminated;
 }
 
 // The matte lap sees broad highlights from those same studio lights.
@@ -202,16 +227,16 @@ float transmitted_studio(vec3 local_exit,vec3 outgoing,float blur,int band,mat4 
 }
 
 #include "res://gems/opal.gdshaderinc"
+#include "res://gems/directional_absorption.gdshaderinc"
+#include "res://gems/cabochon.gdshaderinc"
 
 float trace_wavelength(vec3 entry, vec3 incident, vec3 geometric_normal, vec3 surface_normal,
 		int band, float blur, mat4 world_from_stone) {
 	float index = ior_rgb[band];
-	float sigma = absorption_rgb[band];
 	// One weak single-scattering event represents inclusions. Light reaching
 	// it is filtered by its actual path from the primary through the crystal.
 	// Diamond is optically clear on this scale.
 	float scattering = stone == 5 ? 0.0 : 0.048;
-	float extinction = sigma + scattering;
 	vec3 travel = refract(incident,surface_normal,1.0/index);
 	// A micro-bevel shades over a planar entry. Keep its ray inside the actual
 	// stock if the bevel normal diverges excessively at a grazing silhouette.
@@ -237,6 +262,7 @@ float trace_wavelength(vec3 entry, vec3 incident, vec3 geometric_normal, vec3 su
 		vec4 hit = back_face(origin+travel*epsilon,travel,gap);
 		float length_in_material = hit.w+epsilon;
 		if (hit.w < 0.000001 || length_in_material>6.0) { break; }
+		float extinction = directional_absorption(stone,absorption_rgb,travel)[band] + scattering;
 		float segment_transmit = exp(-extinction*length_in_material);
 		if (stone == 4) {
 			opal_segment(origin,travel,length_in_material,band,index,blur,world_from_stone,radiance,energy);
@@ -276,6 +302,13 @@ vec3 optical_srgb(vec3 linear) {
 
 vec3 crystal(vec3 p, vec3 ray, vec3 normal, vec4 bevel, float polish, mat4 world_from_stone) {
 	vec3 surface = normal;
+	if (stone == 9 || stone == 10) {
+		surface = polished_dome_normal(p,normal,polish);
+		if (dot(surface,ray) >= 0.0) { surface=normal; }
+		vec3 key = transpose(world_rotation)*normalize(studio_key_dir);
+		if (stone == 10) { return optical_srgb(opaque_malachite(p,surface,ray,key,polish,world_from_stone)); }
+		return optical_srgb(chatoyant_return(p,surface,ray,key,polish,world_from_stone));
+	}
 	if (stone == 4) {
 		// Polishing rounds the shallow crown while keeping the actual cut boundary.
 		vec3 dome=normalize(p/(rough_radii*rough_radii));
@@ -390,10 +423,14 @@ void fragment() {
 		color = mix(color, matte_light, smoothstep(0.39,0.79,day));
 		color += seam * 0.035;
 	}
+	if (stone == 10) {
+		vec3 layers = optical_srgb(malachite_albedo(p)*(0.62+0.40*max(day,0.0)));
+		color = mix(color,layers,facet ? 0.74 : 0.40);
+	}
 	// A blow removes the cap in a single frame. Only the freshly exposed face
 	// catches the contact light; its plane stays at the same depth afterwards.
 	if (facet) {
-		if (stone != 4) {
+		if (stone != 4 && stone != 9 && stone != 10) {
 			float edge = (1.0 - step(0.52, edges.x)) * max(0.0, day);
 			color = mix(color, mix(body_color(), vec3(1.0), 0.45), edge * 0.64);
 		}
@@ -435,7 +472,7 @@ void fragment() {
 	vec3 contour = rind_color()*0.11+vec3(0.012);
 	if (stone == 4) { contour = mix(contour, vec3(0.29, 0.34, 0.43), polish); }
 	if (boundary) { color = contour; }
-	if (facet || polish > 0.0) { color = pixel_ink(color, stone == 6); }
+	if (facet || polish > 0.0) { color = pixel_ink(color, stone); }
 	ALBEDO = OUTPUT_IS_SRGB ? color : pow(max(color,vec3(0.0)),vec3(2.2));
 	vec4 clip = clip_from_local * vec4(p,1.0);
 	float ndc = clip.z / clip.w;

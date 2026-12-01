@@ -17,6 +17,7 @@ var _height := 0.0
 var _bounds := Rect2(-100.0, -100.0, 200.0, 200.0)
 var _radius := Vector3.ONE
 var _polish := 0.0
+var _opaque := false
 
 func _ready() -> void:
 	_shadow.shader = UMBRA
@@ -59,15 +60,19 @@ func set_receiver(height: float, bounds: Rect2) -> void:
 	_set_grid(DISPLAY_GRID)
 
 func set_specimen(index: int) -> void:
+	_opaque = index == 10
 	for material in _passes:
 		material.set_shader_parameter("absorption", Media.ABSORPTION_RGB[index])
+		material.set_shader_parameter("medium_index", index)
 	_light.set_shader_parameter("ior_rgb", Media.IOR_RGB[index])
 	_light.set_shader_parameter("is_opal", index == 4)
-	_light.set_shader_parameter("scattering", 0.0 if index == 5 else 0.048)
+	var scattering := 1.12 if index == 9 else 0.048
+	_light.set_shader_parameter("scattering", 0.0 if index == 5 else scattering)
+	set_polish(_polish)
 
 func set_polish(value: float) -> void:
 	_polish = clampf(value, 0.0, 1.0)
-	_photons.visible = _polish > 0.001
+	_photons.visible = not _opaque and _polish > 0.001
 	for material in _passes:
 		material.set_shader_parameter("polish", _polish)
 

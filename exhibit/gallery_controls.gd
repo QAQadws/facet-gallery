@@ -116,6 +116,7 @@ func _ready() -> void:
 	rail.add_child(rail_scroll)
 	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rail_scroll.follow_focus = true
+	rail_scroll.get_v_scroll_bar().changed.connect(_reveal_selection, CONNECT_DEFERRED)
 	rail_scroll.add_child(rows)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", 3)
@@ -353,7 +354,12 @@ func _layout() -> void:
 	var row_height := clampf(floorf((rail_scroll.size.y - gaps) / entries.size()), 42, 64)
 	for button in entries:
 		button.custom_minimum_size = Vector2(0, row_height)
+	_reveal_selection.call_deferred()
 	queue_redraw()
+
+func _reveal_selection() -> void:
+	if _built and rail.is_visible_in_tree():
+		rail_scroll.ensure_control_visible(entries[chosen])
 
 func _draw() -> void:
 	if not _built:

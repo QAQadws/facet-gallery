@@ -110,17 +110,62 @@ def quartz_beer(rng):
     return track
 
 
+kunzite_cuts = (21, 38, 52, 66, 78, 89, 100, 109, 119, 128, 137, 145, 153, 160, 167, 174)
+tanzanite_cuts = (24, 40, 55, 69, 82, 94, 106, 116, 126, 136, 144, 151, 158, 165, 171, 176, 180, 184)
+cats_eye_cuts = (23, 40, 56, 69, 81, 92, 103, 113, 123, 132, 141, 149, 157, 163)
+malachite_cuts = (20, 34, 48, 61, 74, 85, 97, 109, 119, 130, 140, 149, 157, 165, 172)
+
+
+def lap_stroke(duration, rng):
+    """A short band of abrasive noise, tapering as the lap leaves the dome."""
+    t = clock(duration)
+    noise = rng.normal(size=len(t) + 12)
+    grit = np.convolve(noise, np.ones(4) / 4, mode="valid")[:len(t)]
+    grit -= np.convolve(noise, np.ones(13) / 13, mode="valid")
+    return grit * (1 - np.exp(-t / .012)) * np.sin(np.pi * t / duration)**1.6
+
+
+def cabochon(duration, polish, pitch, cut_frames, ringing, rng):
+    track = np.zeros((round(RATE * duration), 2))
+    place(track, .16, .04 * bell(pitch * 1.5, .9, .16))
+    for i, frame in enumerate(cut_frames):
+        start = frame / FPS
+        next_beat = cut_frames[i + 1] / FPS if i + 1 < len(cut_frames) else polish
+        travel = min(.27, .83 * (next_beat - start))
+        progress = start / polish
+        pan = .18 * math.sin(i * 1.7)
+        # The early strikes remove stock. Finer laps ride the curved surface
+        # for most of the interval left before the next change of direction.
+        contact = chip(pitch * (2 + progress), 1.07 - .53 * progress, rng)
+        place(track, start, (.145 - .085 * progress) * contact, pan)
+        place(track, start + .012, (.037 + .10 * progress) * lap_stroke(travel, rng), pan)
+
+    decay = .85 if ringing else .39
+    place(track, polish, .27 * bell(pitch, 3.1, decay), -.05)
+    place(track, polish + .08, .12 * bell(pitch * 1.5, 2.2, decay * .64), .12)
+    for i, ratio in enumerate((2, 2.25, 2) if ringing else (1.25, 1.5, 1)):
+        # A narrow gliding return crosses the cat's eye. The banded green
+        # stone settles into shorter, lower resonances.
+        pan = -.34 + .34 * i
+        place(track, polish + .65 + .78 * i, .065 * bell(pitch * ratio, 1.4, decay * .45), pan)
+    return track
+
+
 def showcase(rng):
-    track = np.zeros((8 * RATE, 2))
-    arrivals = [(.50, 392, -.28), (.70, 659, .28), (.92, 494, -.28), (1.16, 740, .28),
-                (1.42, 523, -.28), (1.65, 880, .28), (2.12, 587.33, 0)]
-    for start, pitch, pan in arrivals:
+    track = np.zeros((round(9.5 * RATE), 2))
+    # The camera approaches from the left. Each sound starts when its stone
+    # first touches a tread, panned in the order heard across the three rows.
+    seats = [(392, -.34), (659, -.11), (494, .11), (740, .34),
+             (523, -.26), (880, 0), (587.33, .26),
+             (698.46, -.34), (554.37, -.11), (783.99, .11), (349.23, .34)]
+    for i, (pitch, pan) in enumerate(seats):
+        start = (22 + 7 * i) / FPS
         place(track, start, .073 * chip(pitch * 2, .8, rng), pan)
         place(track, start + .016, .094 * bell(pitch, .95, .22), pan)
 
     for pitch, level, tail in [(135, .23, .49), (269.3, .12, .75), (537.1, .064, 1.7)]:
-        place(track, 2.70, level * bell(pitch, 4.8, tail))
-    place(track, 2.77, .051 * bell(805, 3.3, .71), .29)
+        place(track, 4.40, level * bell(pitch, 4.8, tail))
+    place(track, 4.47, .051 * bell(805, 3.3, .71), .29)
     return track
 
 
@@ -129,6 +174,10 @@ def main():
     tracks = {name: exhibit(*settings, rng) for name, *settings in clips}
     tracks["showcase"] = showcase(rng)
     tracks["quartz_beer"] = quartz_beer(np.random.default_rng(67))
+    tracks["kunzite"] = exhibit(10.5, 6, 349.23, .10, kunzite_cuts, np.random.default_rng(71))
+    tracks["tanzanite"] = exhibit(11, 6.3, 466.16, -.10, tanzanite_cuts, np.random.default_rng(73))
+    tracks["cats_eye"] = cabochon(10, 5.6, 415.30, cats_eye_cuts, True, np.random.default_rng(79))
+    tracks["malachite"] = cabochon(10.5, 5.9, 261.63, malachite_cuts, False, np.random.default_rng(83))
     # A shared gain preserves the original balance between specimens.
     gain = 28000 / max(np.max(np.abs(track)) for track in tracks.values())
     encoder = sys.argv[1] if len(sys.argv) > 1 else "ffmpeg"

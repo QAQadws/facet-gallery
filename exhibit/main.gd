@@ -7,7 +7,6 @@ const Showcase := preload("res://staging/showcase.gd")
 const Glints := preload("res://exhibit/glints.gd")
 const ExhibitAudio := preload("res://audio/exhibit_audio.gd")
 const GalleryControls := preload("res://exhibit/gallery_controls.gd")
-const REST_HEIGHTS := [0.64, 0.51, 0.49, 0.60, 0.60, 0.53, 0.5532]
 const HOVER_AMPLITUDE := 0.315
 const HOVER_ANGULAR_SPEED := TAU / 3.0
 const MIN_LIGHT_HEIGHT := sin(deg_to_rad(30.0))
@@ -31,6 +30,7 @@ var highlights := Glints.new()
 var sound := ExhibitAudio.new()
 var collection: Array[Node3D] = []
 var display_shadows: Array[Shadow] = []
+var _rest_heights := PackedFloat32Array()
 var seconds := 0.0
 var clip_index := -1
 var _clip_positions := PackedFloat64Array()
@@ -67,6 +67,12 @@ func _ready() -> void:
 		stone.set_specimen(index)
 		stone.set_progress(1.0)
 		stone.scale = Vector3.ONE * 0.78
+		# The two flat-bottomed cabochons rest on their bases. Tilt the other
+		# specimens slightly to show the pavilion, then seat the lowest vertex.
+		if index != 9 and index != 10:
+			stone.rotation = Vector3(0.23, 0, 0.10 * sin(index))
+		var local_down := stone.basis.transposed() * Vector3.DOWN
+		_rest_heights.append(stone.finished_diagram.support(local_down))
 		collection.append(stone)
 		var caustic := Shadow.new()
 		showcase.add_child(caustic)
@@ -264,6 +270,20 @@ func _present_sample(t: float) -> void:
 		# Show the pavilion in three-quarter view, then turn back toward the table.
 		pose.y += 0.78 * sin(spin * 0.78)
 		pose.x += 0.14 * sin(spin * 0.95)
+	elif clip_index == 7:
+		# Rock across the long steps so each one catches the studio card in turn.
+		pose.x += 0.32 * sin(spin * 1.12)
+		pose.y += 0.50 * sin(spin * 0.77)
+	elif clip_index == 8:
+		pose.y += 0.72 * sin(spin * 0.88)
+		pose.x -= 0.18 * sin(spin * 1.27)
+	elif clip_index == 9:
+		# A slow roll carries the cat's eye across the curved face.
+		pose.y += 0.54 * sin(spin * 1.18)
+	elif clip_index == 10:
+		# Follow the bands around the belly of the drop and back to its point.
+		pose.y += 0.93 * sin(spin * 0.78)
+		pose.x -= 0.15 * sin(spin * 0.94)
 	else:
 		pose.y += spin * (0.44 if clip_index == 1 else 0.69)
 		pose.x += sin(spin * 1.3) * 0.16
@@ -286,26 +306,33 @@ func _present_sample(t: float) -> void:
 func _present_collection(t: float) -> void:
 	showcase.set_light_direction(key_light.basis.z.normalized())
 	# The camera passes the front face as the cover descends.
-	var authored_yaw := deg_to_rad(lerpf(-48.0, 41.0, smoothstep(1.3, 7.3, t)))
+	var authored_yaw := deg_to_rad(lerpf(-36.0, 33.0, smoothstep(2.2, 8.7, t)))
 	if dragging:
 		showcase_yaw += last_showcase_yaw - authored_yaw
 	last_showcase_yaw = authored_yaw
 	var yaw := authored_yaw + showcase_yaw
 	var arm := Vector2(12.0, 8.9).rotated(showcase_tilt)
-	var focus := Vector3(0, 3.35, 0)
+	var focus := Vector3.UP * (0.5 * Showcase.COVER_TOP)
 	camera.position = focus + Vector3(sin(yaw) * arm.x, arm.y, cos(yaw) * arm.x)
 	camera.look_at(focus)
-	_frame_camera(11.15, 7.7)
-	showcase.set_cover(smoothstep(2.15, 3.20, t))
+	# Fit the closed case at every azimuth. Using its diagonal keeps the
+	# framing steady through the orbit, including on narrow windows.
+	var diagonal := Vector2(Showcase.WIDTH, Showcase.DEPTH).length()
+	var view_arm := arm.normalized()
+	_frame_camera(diagonal + 0.72, Showcase.COVER_TOP * view_arm.x + diagonal * view_arm.y + 0.72)
+	showcase.set_cover(smoothstep(3.40, 4.40, t))
 	for index in collection.size():
 		var stone := collection[index]
-		var delay := 0.23 + 0.225 * index
-		var arrival := clampf((t - delay) / 0.54, 0.0, 1.0)
+		# First contact is frame 22, then every seventh frame (30 fps).
+		var landing_frame := 22 + 7 * index
+		var landing := landing_frame / 30.0
+		var delay := (landing_frame - 16) / 30.0
+		var arrival := clampf((t - delay) / (landing - delay), 0.0, 1.0)
 		var drop := pow(1.0 - arrival, 2.0) * 5.0
-		var settled := maxf(0.0, t - delay - 0.54)
+		var settled := maxf(0.0, t - landing)
 		var bounce := absf(sin(settled * 13.0)) * exp(-settled * 9.0) * 0.20
-		stone.position = showcase.get_slot(index) + Vector3.UP * (float(REST_HEIGHTS[index]) + drop + bounce)
-		stone.rotation = Vector3(0.23, 0.45 * index + 0.23 * t, 0.10 * sin(index))
+		stone.position = showcase.get_slot(index) + Vector3.UP * (_rest_heights[index] + drop + bounce)
+		stone.rotation.y = 0.45 * index + 0.23 * t
 		stone.visible = t >= delay
 		var caustic := display_shadows[index]
 		caustic.visible = stone.visible

@@ -28,7 +28,9 @@ void fragment() {
 	if (coverage <= 0.0) { discard; }
 	// Ambient/fill remains in the umbra. A little diffuse transmission survives
 	// surface polish; the separately traced beams supply the focused light.
-	vec3 transmission = exp(-absorption * thickness/max(coverage,0.001));
+	vec3 direction = normalize(to_stone * to_light);
+	vec3 sigma = directional_absorption(medium_index,absorption,direction);
+	vec3 transmission = medium_index == 10 ? vec3(0.0) : exp(-sigma * thickness/max(coverage,0.001));
 	ALBEDO = mix(vec3(0.39, 0.41, 0.46), vec3(0.35,0.36,0.40) + 0.30*transmission, polish);
 	ALPHA = coverage * mix(0.43, 0.53, polish);
 }

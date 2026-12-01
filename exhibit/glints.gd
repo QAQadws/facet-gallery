@@ -13,7 +13,9 @@ const LAP_HIGHLIGHTS: Array[Vector3] = [
 	Vector3(-0.3228, 0.7524, 0.5094), Vector3(-0.62734, 0.31459, 0.68848),
 	Vector3(-0.3610, 0.5594, 0.4650), Vector3(-0.65716, 0.03653, 0.66049),
 	Vector3(0.2031, 0.3403, 0.7607), Vector3(0.0450, 0.2327, 0.7917),
-	Vector3(-0.35302, 0.37900, 0.37452)]
+	Vector3(-0.35302, 0.37900, 0.37452),
+	Vector3(-0.61547, 0.39903, -0.42900), Vector3(-0.59345, 0.29420, -0.06473),
+	Vector3(0.07969, 0.63703, -0.17884), Vector3(-0.07866, 0.19317, -0.97911)]
 
 @onready var _key_light: DirectionalLight3D = get_parent().get_node("Studio/KeyLight")
 @onready var _bench_key := _key_light.global_basis.z.normalized()
@@ -35,7 +37,9 @@ func subject(camera: Camera3D, stone: Gem, t: float, index: int) -> void:
 	if age < 0.60:
 		var candidates: Array[Dictionary] = []
 		var opening := _envelope(age, 0.20, 0.17, 0.40)
-		_add_candidate(candidates, _lap_reflection(camera, stone), Vector2(opening, 18.3))
+		# Keep the opening flash close to the reflected spot on these smooth domes.
+		var pulse := Vector2(opening * 0.73, 12.5) if index == 9 or index == 10 else Vector2(opening, 18.3)
+		_add_candidate(candidates, _lap_reflection(camera, stone), pulse)
 		_display(candidates)
 		return
 	turning(camera, stone, age - 0.60)

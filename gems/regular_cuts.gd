@@ -6,6 +6,11 @@ var vertices := PackedVector3Array()
 var planes := PackedVector4Array()
 var facet_rows: Dictionary[StringName, PackedInt32Array] = {}
 
+# Local X/Z are the outline radii. Y is the crown height above the waist.
+const CAT_DOME := Vector3(0.81, 0.66, 1.07)
+const MALACHITE_DOME := Vector3(0.78, 0.42, 1.14)
+const PEAR_TAPER := 0.30
+
 
 func build(index: int, stock: Vector3, bench_pose: Basis, first_normal: Vector3) -> void:
 	var orientation := Basis.IDENTITY
@@ -47,6 +52,14 @@ func build(index: int, stock: Vector3, bench_pose: Basis, first_normal: Vector3)
 			_round_brilliant()
 		6:
 			_oval_mixed()
+		7:
+			_long_step_cut()
+		8:
+			_trilliant()
+		9:
+			_cabochon(CAT_DOME, 0.0, 0.27)
+		10:
+			_cabochon(MALACHITE_DOME, PEAR_TAPER, 0.20)
 	# Fit every vertex inside the original ellipsoid, including the corners
 	# of rectangular cuts. No rounded stock can break a finished plane.
 	var largest := 0.0
@@ -160,32 +173,147 @@ func _oval_mixed() -> void:
 	var keel := vertices.size()
 	vertices.append(Vector3(0.31, -depth, 0))
 	vertices.append(Vector3(-0.31, -depth, 0))
-	_oval_face(&"table", table[0], table[3], table[6])
+	_indexed_face(&"table", table[0], table[3], table[6])
 	for i in 10:
 		var j := (i + 1) % 10
 		var g := top[2 * i]
 		var mid := top[2 * i + 1]
 		var next := top[2 * j]
-		_oval_face(&"stars", table[i], table[j], stars[i])
-		_oval_face(&"bezels", table[i], g, stars[i])
-		_oval_face(&"halves", g, mid, stars[i])
-		_oval_face(&"halves", mid, next, stars[i])
+		_indexed_face(&"stars", table[i], table[j], stars[i])
+		_indexed_face(&"bezels", table[i], g, stars[i])
+		_indexed_face(&"halves", g, mid, stars[i])
+		_indexed_face(&"halves", mid, next, stars[i])
 	for i in 20:
 		var j := (i + 1) % 20
-		_oval_face(&"girdle", top[i], bottom[i], bottom[j])
+		_indexed_face(&"girdle", top[i], bottom[i], bottom[j])
 		var end := keel if rim[i].x + rim[j].x > 0.0 else keel + 1
-		_oval_face(&"pavilion", bottom[i], bottom[j], end)
-	_oval_face(&"keel", bottom[5], keel, keel + 1)
-	_oval_face(&"keel", bottom[15], keel, keel + 1)
+		_indexed_face(&"pavilion", bottom[i], bottom[j], end)
+	_indexed_face(&"keel", bottom[5], keel, keel + 1)
+	_indexed_face(&"keel", bottom[15], keel, keel + 1)
 
 
-func _oval_face(row: StringName, i: int, j: int, k: int) -> void:
+func _indexed_face(row: StringName, i: int, j: int, k: int) -> void:
 	var index := planes.size()
 	_face(i, j, k)
 	assert(planes.size() == index + 1)
 	if not facet_rows.has(row):
 		facet_rows[row] = PackedInt32Array()
 	facet_rows[row].append(index)
+
+
+func _long_step_cut() -> void:
+	# The pavilion narrows much faster across the width than along the length.
+	# Its broad parallel facets return the long light and dark bands under the table.
+	var levels: Array[Vector3] = [Vector3(0.61, 0.405, 0.61), Vector3(0.76, 0.34, 0.76),
+		Vector3(0.90, 0.205, 0.90), Vector3(1.0, 0.035, 1.0), Vector3(0.995, -0.035, 0.995),
+		Vector3(0.90, -0.299, 0.84), Vector3(0.685, -0.52, 0.56), Vector3(0.48, -0.65, 0.19)]
+	var rows := [&"crown", &"crown", &"crown", &"waist", &"pavilion", &"pavilion", &"pavilion"]
+	var rings: Array[PackedInt32Array] = []
+	for level in levels:
+		var rx := 1.18 * level.x
+		var rz := 0.73 * level.z
+		# Keep the diagonal corner cuts parallel between successive octagons.
+		var outline := _clipped_rectangle(rx, rz, 1.0 - 0.236 * level.z / rx, 0.68)
+		rings.append(_ring(outline, Vector3(1, level.y, 0)))
+	for i in rows.size():
+		var ring := rings[i]
+		for j in ring.size():
+			_indexed_face(rows[i], ring[j], ring[(j + 1) % ring.size()], rings[i + 1][j])
+	_support_plane(Vector3.UP)
+	facet_rows[&"table"] = PackedInt32Array([planes.size() - 1])
+	_support_plane(Vector3.DOWN)
+	facet_rows[&"base"] = PackedInt32Array([planes.size() - 1])
+
+
+func _trilliant() -> void:
+	# Three bowed flanks and small rounded tips retain the triangular table.
+	var corners := [Vector2(0, -1.16), Vector2(sqrt(3.0) * 0.58, 0.58), Vector2(-sqrt(3.0) * 0.58, 0.58)]
+	var rim := PackedVector2Array()
+	for i in 3:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 3]
+		var middle := (a + b) * 0.5
+		var control := middle + middle.normalized() * 0.42
+		for t: float in [0.035, 0.22, 0.50, 0.78, 0.965]:
+			var point := a.lerp(control, t).lerp(control.lerp(b, t), t)
+			rim.append(Vector2(point.x * 0.92, point.y))
+	var mains := PackedVector2Array()
+	var stars := PackedVector2Array()
+	for i in 3:
+		for j in [0, 2, 4]:
+			mains.append(rim[5 * i + j])
+		for j in [1, 3]:
+			stars.append(rim[5 * i + j])
+	var table := _ring(mains, Vector3(0.59, 0.405, 0))
+	var crown := _ring(stars, Vector3(0.80, 0.31, 0))
+	var waist := _ring(rim, Vector3(1, 0.025, 0))
+	var belt := _ring(rim, Vector3(0.995, -0.025, 0))
+	var lower := _ring(stars, Vector3(0.60, -0.36, 0))
+	var culet := vertices.size()
+	vertices.append(Vector3.DOWN * 0.69)
+	_support_plane(Vector3.UP)
+	facet_rows[&"table"] = PackedInt32Array([planes.size() - 1])
+	for side in 3:
+		var first := 5 * side
+		var previous := posmod(first - 1, 15)
+		var a := table[3 * side]
+		var mid := table[3 * side + 1]
+		var b := table[3 * side + 2]
+		var left := crown[2 * side]
+		var right := crown[2 * side + 1]
+		# A pair of stars and a tip bezel flank each bowed side of the table.
+		_indexed_face(&"crown", a, mid, left)
+		_indexed_face(&"crown", mid, b, right)
+		_indexed_face(&"crown", mid, left, right)
+		_indexed_face(&"crown", a, table[posmod(3 * side - 1, 9)], waist[first])
+		_indexed_face(&"crown", a, left, waist[first])
+		_indexed_face(&"crown", b, right, waist[first + 4])
+		_indexed_face(&"crown", left, right, waist[first + 2])
+		for j in 5:
+			var g := first + j
+			var next := (g + 1) % 15
+			_indexed_face(&"waist", waist[g], waist[next], belt[g])
+			if j < 4:
+				var wing := 2 * side + (0 if j < 2 else 1)
+				_indexed_face(&"crown", waist[g], waist[next], crown[wing])
+				_indexed_face(&"pavilion", belt[g], belt[next], lower[wing])
+		left = lower[2 * side]
+		right = lower[2 * side + 1]
+		_indexed_face(&"pavilion", belt[first + 2], left, right)
+		_indexed_face(&"pavilion", belt[first], belt[previous], culet)
+		_indexed_face(&"pavilion", belt[first], left, culet)
+		_indexed_face(&"pavilion", belt[first + 4], right, culet)
+		_indexed_face(&"pavilion", left, right, culet)
+
+
+func _cabochon(axes: Vector3, taper: float, heel_depth: float) -> void:
+	# The polishing normal uses this same elliptical dome and pear profile.
+	# A bevel below the waist meets a flat seat, distinct from the domed crown.
+	var outline := _ellipse(16, axes.x, axes.z)
+	if taper > 0.0:
+		# Two extra meridians round off the narrow nose of the pear.
+		for j: int in [1, -1]:
+			var angle := -PI * 0.5 + j * PI / 16.0
+			outline.insert(13 if j > 0 else 12, Vector2(axes.x * cos(angle), axes.z * sin(angle)))
+	for i in outline.size():
+		outline[i].x *= 1.0 + taper * outline[i].y / axes.z
+	var tip := PackedInt32Array([vertices.size()])
+	vertices.append(Vector3.UP * axes.y)
+	var last := tip
+	var rows := [&"summit", &"crown", &"crown", &"shoulder"]
+	for i in rows.size():
+		var latitude := deg_to_rad([70.0, 46.0, 23.0, 0.0][i])
+		var ring := _ring(outline, Vector3(cos(latitude), axes.y * sin(latitude), 0))
+		for j in ring.size():
+			var k := (j + 1) % ring.size()
+			var upper := last[0] if last.size() == 1 else last[j]
+			_indexed_face(rows[i], ring[j], ring[k], upper)
+		last = ring
+	var seat := _ring(outline, Vector3(0.87, -heel_depth, 0))
+	for j in seat.size():
+		_indexed_face(&"waist", last[j], last[(j + 1) % seat.size()], seat[j])
+	_support_plane(Vector3.DOWN)
+	facet_rows[&"base"] = PackedInt32Array([planes.size() - 1])
 
 
 func _clipped_rectangle(rx: float, rz: float, a: float, b: float) -> PackedVector2Array:

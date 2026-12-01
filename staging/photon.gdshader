@@ -50,7 +50,8 @@ bool landing(vec2 cell, vec2 source_disk, int band, out vec2 spot, out float pow
 		path += span.y;
 		vec3 midpoint = (inside + travel * (0.5 * span.y)) / stock_radius;
 		float sigma_s = is_opal ? opal_scattering_coefficient(midpoint) : scattering;
-		float sigma_a = absorption[band] + (is_opal ? opal_host_absorption(midpoint) : 0.0);
+		float sigma_a = directional_absorption(medium_index,absorption,travel)[band]
+				+ (is_opal ? opal_host_absorption(midpoint) : 0.0);
 		absorption_depth += sigma_a * span.y;
 		scatter_depth += sigma_s * span.y;
 		p = inside + span.y*travel;

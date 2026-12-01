@@ -9,6 +9,8 @@ uniform vec3 to_light = vec3(-0.320, 0.839, 0.441);
 uniform vec4 receiver_bounds = vec4(-100.0, -100.0, 100.0, 100.0);
 uniform float polish = 0.0;
 uniform vec3 absorption = vec3(1.0);
+uniform int medium_index = 0;
+#include "res://gems/directional_absorption.gdshaderinc"
 
 bool outside_receiver(vec2 p) {
 	return any(lessThan(p, receiver_bounds.xy)) || any(greaterThan(p, receiver_bounds.zw));

@@ -22,6 +22,27 @@ const uint AMBER_INKS[] = {
 	0x4f443bu, 0x655c50u, 0x897e6eu, 0xa69c8eu
 };
 
+// Ordered ramps for the low-chroma body colours and narrow highlights that
+// would otherwise fall between the saturated inks of the brilliant cuts.
+const uint MINERAL_INKS[] = {
+	// Kunzite: wine shadows, cool lilac and rose reflections.
+	0x221c28u,0x423344u,0x614b61u,0x7b627cu,0x976f91u,0xb284aau,
+	0xc39abcu,0xd4adcdu,0xe4c2dcu,0xeddae9u,0xfceff7u,0x966491u,
+	0xb46ca7u,0xd88ec7u,0xf2aee0u,0xf9d1eau,
+	// Tanzanite: smoky slate through periwinkle, indigo and violet.
+	0x151833u,0x232944u,0x343f67u,0x475985u,0x6276a1u,0x8299c0u,
+	0xa8b8d7u,0xd4ddedu,0x242d78u,0x3446a4u,0x4b63bfu,0x7789dau,
+	0x454086u,0x6560a7u,0x9388c7u,0xc0b5e2u,
+	// Cat's eye: honey-olive host, straw halo and warm white returning light.
+	0x35301du,0x473c23u,0x5b4d2au,0x705f32u,0x82713bu,0x948245u,
+	0xa59151u,0xb6a263u,0xc5b37au,0xd1c18bu,0xe0d19fu,0xede2b6u,
+	0xf6edc9u,0xfff7dcu,0xe9dec7u,0x9a8f64u,
+	// Malachite: neighbouring layers of green and soft neutral returns.
+	0x042217u,0x073b23u,0x084a2du,0x0d5634u,0x166540u,0x22774cu,
+	0x31855au,0x46996bu,0x59a47bu,0x75b398u,0x8abea7u,0xa4c9b7u,
+	0x47695cu,0x688779u,0xa7b8adu,0xd8e4dcu
+};
+
 vec3 display_coordinates(vec3 rgb) {
 	float luma = dot(rgb, vec3(0.28, 0.57, 0.15));
 	return vec3(luma * 1.65, (rgb.r-rgb.g)*0.65, (rgb.b-luma)*0.90);
@@ -37,16 +58,31 @@ void compare_ink(uint packed, vec3 target, inout float nearest, inout vec3 ink) 
 	}
 }
 
-vec3 pixel_ink(vec3 color, bool amber) {
+vec3 pixel_ink(vec3 color, int specimen) {
 	vec3 target = display_coordinates(clamp(color, 0.0, 1.0));
 	vec3 ink = vec3(0.0);
 	float nearest = 10.0;
-	for (int i = 0; i < PIXEL_INKS.length(); i++) {
-		compare_ink(PIXEL_INKS[i],target,nearest,ink);
+	if (specimen == 7 || specimen == 9 || specimen == 10) {
+		compare_ink(PIXEL_INKS[0],target,nearest,ink);
+		compare_ink(PIXEL_INKS[9],target,nearest,ink);
+		if (specimen == 7) {
+			for (int i=10; i<=12; i++) {
+				compare_ink(PIXEL_INKS[i],target,nearest,ink);
+			}
+		}
+	} else {
+		for (int i = 0; i < PIXEL_INKS.length(); i++) {
+			compare_ink(PIXEL_INKS[i],target,nearest,ink);
+		}
 	}
-	if (amber) {
+	if (specimen == 6) {
 		for (int i = 0; i < AMBER_INKS.length(); i++) {
 			compare_ink(AMBER_INKS[i],target,nearest,ink);
+		}
+	} else if (specimen >= 7 && specimen <= 10) {
+		int first = (specimen-7)*16;
+		for (int i = 0; i < 16; i++) {
+			compare_ink(MINERAL_INKS[first+i],target,nearest,ink);
 		}
 	}
 	return ink;

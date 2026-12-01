@@ -4,12 +4,12 @@ extends Node3D
 const SURFACE := preload("res://staging/showcase_surface.gdshader")
 const GLASS := preload("res://staging/display_glass.gdshader")
 const GROUND_SHADOW := preload("res://staging/plinth_shadow.gdshader")
-const WIDTH := 5.86
+const WIDTH := 8.64
 const DEPTH := 7.38
-const BASE_TOP := 3.02
-const COVER_TOP := 6.85
+const BASE_TOP := 1.34
+const COVER_TOP := 5.17
 const STEP_DEPTH := 2.30
-const HEIGHTS := [4.65, 3.89, 3.13]
+const HEIGHTS := [2.97, 2.21, 1.45]
 
 var _cover := Node3D.new()
 var _closure := 0.0
@@ -20,12 +20,18 @@ var _ground_material := ShaderMaterial.new()
 var _last_light := Vector3.ZERO
 
 func get_slot(index: int) -> Vector3:
-	var slot := clampi(index, 0, 6)
-	if slot == 6:
-		return Vector3(0.0, HEIGHTS[2], STEP_DEPTH)
-	var row := floori(slot / 2.0)
-	var spacing := 1.77 if row == 2 else 1.20
-	return Vector3(-spacing if slot % 2 == 0 else spacing, HEIGHTS[row], (row - 1) * STEP_DEPTH)
+	# Offset the middle three stones by half a seat so they show between the
+	# four stones of the front and back rows when viewed through the glass.
+	var row := 0
+	var column := clampi(index, 0, 10)
+	if column >= 7:
+		row = 2
+		column -= 7
+	elif column >= 4:
+		row = 1
+		column -= 4
+	var center := 1.0 if row == 1 else 1.5
+	return Vector3((column - center) * 2.03, HEIGHTS[row], (row - 1) * STEP_DEPTH)
 
 func _ready() -> void:
 	var plinth := _surface("e9e7e7", "c7c5c9", "a8a6ac")
